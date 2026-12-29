@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -175,6 +176,100 @@ class Swatch extends StatelessWidget {
           : null,
     );
   }
+}
+
+/// Иконка трубки: цветное кольцо, внутри разноцветные точки (волокна)
+class TubeGlyph extends StatelessWidget {
+  final int index;
+  final double size;
+  const TubeGlyph({super.key, required this.index, this.size = 20});
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size(size, size), painter: _TubePainter(fiberColors[index % 12].color, index >= 12));
+}
+
+class _TubePainter extends CustomPainter {
+  final Color color;
+  final bool mark;
+  _TubePainter(this.color, this.mark);
+  static const _dots = [Color(0xFF1677FF), Color(0xFFFF9500), Color(0xFF27C22F), Color(0xFF8A4A1E), Color(0xFFE5202A), Color(0xFFFFD60A), Color(0xFF8A2CF5)];
+  @override
+  void paint(Canvas c, Size s) {
+    final r = s.width / 2, ctr = Offset(r, r);
+    final ring = r * 0.26;
+    // обводка, чтобы светлые цвета (белый, жёлтый) были видны
+    c.drawCircle(ctr, r - 0.5, Paint()..color = const Color(0x66000000));
+    c.drawCircle(ctr, r - 1, Paint()..color = color);
+    if (mark) {
+      // трубки 13–24: чёрная метка на кольце
+      c.drawArc(Rect.fromCircle(center: ctr, radius: r - 1 - ring / 2), -2.4, 1.6, false,
+          Paint()..color = color.computeLuminance() < 0.08 ? Colors.white : const Color(0xFF111111)..style = PaintingStyle.stroke..strokeWidth = ring * 0.8);
+      c.drawArc(Rect.fromCircle(center: ctr, radius: r - 1 - ring / 2), 0.7, 1.6, false,
+          Paint()..color = color.computeLuminance() < 0.08 ? Colors.white : const Color(0xFF111111)..style = PaintingStyle.stroke..strokeWidth = ring * 0.8);
+    }
+    final inner = r - 1 - ring;
+    c.drawCircle(ctr, inner, Paint()..color = const Color(0xFFF7F9FC));
+    final d = inner * 0.27;
+    c.drawCircle(ctr, d, Paint()..color = _dots[6]);
+    for (var k = 0; k < 6; k++) {
+      final a = k * 3.14159265 / 3 - 1.5708;
+      c.drawCircle(ctr + Offset(inner * 0.58 * _cos(a), inner * 0.58 * _sin(a)), d, Paint()..color = _dots[k]);
+    }
+  }
+
+  static double _cos(double a) => _Trig.cos(a);
+  static double _sin(double a) => _Trig.sin(a);
+  @override
+  bool shouldRepaint(_TubePainter o) => o.color != color || o.mark != mark;
+}
+
+/// Иконка волокна: волнистая линия цвета волокна
+class FiberGlyph extends StatelessWidget {
+  final int index;
+  final double width, height;
+  const FiberGlyph({super.key, required this.index, this.width = 24, this.height = 14});
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size(width, height), painter: _FiberPainter(fiberColors[index % 12].color, index >= 12));
+}
+
+class _FiberPainter extends CustomPainter {
+  final Color color;
+  final bool mark;
+  _FiberPainter(this.color, this.mark);
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Path();
+    final mid = s.height / 2, amp = s.height * 0.3;
+    const steps = 40;
+    for (var i = 0; i <= steps; i++) {
+      final x = 2 + (s.width - 4) * i / steps;
+      final y = mid + amp * _Trig.sin(i / steps * 2 * 3.14159265 * 1.5);
+      if (i == 0) {
+        p.moveTo(x, y);
+      } else {
+        p.lineTo(x, y);
+      }
+    }
+    final w = s.height * 0.3;
+    c.drawPath(p, Paint()..color = const Color(0x66000000)..style = PaintingStyle.stroke..strokeWidth = w + 1.6..strokeCap = StrokeCap.round);
+    c.drawPath(p, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = w..strokeCap = StrokeCap.round);
+    if (mark) {
+      // волокна 13–24: чёрные метки
+      final dash = Paint()..color = color.computeLuminance() < 0.08 ? Colors.white : const Color(0xFF111111)..style = PaintingStyle.stroke..strokeWidth = w..strokeCap = StrokeCap.butt;
+      for (final m in p.computeMetrics()) {
+        for (double t = m.length * 0.2; t < m.length; t += m.length * 0.3) {
+          c.drawPath(m.extractPath(t, t + m.length * 0.08), dash);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FiberPainter o) => o.color != color || o.mark != mark;
+}
+
+class _Trig {
+  static double sin(double a) => math.sin(a);
+  static double cos(double a) => math.cos(a);
 }
 
 /// Барабан: 3D-колесо с инерцией, по кругу
@@ -359,8 +454,9 @@ class _DrumWheelState extends State<DrumWheel> {
                   child: ListWheelScrollView.useDelegate(
                     controller: ctl,
                     itemExtent: ext,
-                    diameterRatio: 1.45,
-                    perspective: 0.0035,
+                    // чем выше барабан, тем слабее перспектива — иначе строки сжимаются к центру
+                    perspective: (1.6 / c.maxHeight).clamp(0.0008, 0.0035).toDouble(),
+                    diameterRatio: 2.2,
                     physics: const FixedExtentScrollPhysics(parent: ClampingScrollPhysics()),
                     onSelectedItemChanged: onSelected,
                     childDelegate: ListWheelChildLoopingListDelegate(

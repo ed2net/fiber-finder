@@ -17,7 +17,7 @@ class FiberPage extends StatelessWidget {
     return _fontCache.putIfAbsent(key, () {
       final numF = _numFont(h, w);
       final numW = textWidth('$count', numF, FontWeight.w800);
-      final avail = w - 10 - 4 - numW - 16 - 9;
+      final avail = w - 10 - 4 - numW - (tube ? 19 : 22) - 9;
       final names = [for (var i = 0; i < count; i++) colorName(i, s.lang, tube: tube)];
       final cap = h * 0.42;
       return fitFont(names, avail, cap < 10 ? 10.0 : (cap > 19 ? 19.0 : cap), FontWeight.w500, min: 8);
@@ -42,7 +42,7 @@ class FiberPage extends StatelessWidget {
       child: Row(children: [
         Text('${i + 1}', maxLines: 1, softWrap: false, style: TextStyle(fontSize: sel ? nf * 1.08 : nf, fontWeight: FontWeight.w800)),
         const SizedBox(width: 4),
-        Swatch(index: i, size: 16),
+        tube ? TubeGlyph(index: i, size: 19) : FiberGlyph(index: i, width: 22, height: 14),
         const SizedBox(width: 5),
         Expanded(
           child: Text(

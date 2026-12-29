@@ -2,7 +2,7 @@ name: Сборка приложения (Android + Windows)
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'preview/**']
     paths: ['app/**', '.github/workflows/build-app.yml']
   workflow_dispatch:
 
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   android:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,6 +47,7 @@ jobs:
           path: FiberFinder.apk
 
   windows:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     defaults:
       run:
@@ -97,6 +99,7 @@ jobs:
           force_orphan: true
 
   release:
+    if: github.ref == 'refs/heads/main'
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
