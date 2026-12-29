@@ -187,7 +187,7 @@ class FiberPage extends StatelessWidget {
                     header: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(children: [
-                        TubeIcon(size: 24, fill: pal.dark ? Colors.white : Colors.transparent),
+                        const TubeGlyph(index: 0, size: 24),
                         const SizedBox(width: 7),
                         Text(s.tr('tube'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: pal.text)),
                       ]),
@@ -209,7 +209,7 @@ class FiberPage extends StatelessWidget {
                     header: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(children: [
-                        Container(width: 32, height: 9, decoration: BoxDecoration(color: pal.dark ? Colors.white : const Color(0xFF0A3A7A), borderRadius: BorderRadius.circular(9))),
+                        const FiberGlyph(index: 0, width: 30, height: 17),
                         const SizedBox(width: 7),
                         Text(s.tr('fiber'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: pal.text)),
                       ]),
